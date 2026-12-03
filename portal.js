@@ -23,7 +23,7 @@ await api('tickets','POST',{kind,vehicle:id||null,slot,info});box.close();say('R
 if(drive){let f=entry;f.day.onchange=async()=>{let d=f.day.value;f.time.innerHTML='<option value="">Checking…</option>';if(!d)return
 let busy=await api('rpc/busy','POST',{v:id,d});if(f.day.value!==d)return
 let free=slots.filter(t=>new Date(d).getUTCDay()!==0&&!busy.includes(t)&&Date.parse(d+'T'+t+'-05:00')>Date.now());f.time.innerHTML=free.map(t=>'<option>'+t+'</option>').join('')||'<option value="">No slots</option>'}}}
-function account(){return '<h1>My account</h1>'+(session?'<p>'+E(session.user.email)+'</p><div class="actions">'+link('Saved vehicles','saved')+action('Support')+btn('Refresh','render()')+btn('Sign out','logout()')+'</div><h3 class="sub">Requests & notifications</h3><div id="inbox">Loading updates…</div>':btn('Sign in or create an account','login()','blue'))}
+function account(){return '<h1>My account</h1>'+(session?'<p>'+(session.user.email.endsWith('@yardauto.invalid')?'Private demo account':E(session.user.email))+'</p><div class="actions">'+link('Saved vehicles','saved')+action('Support')+btn('Refresh','render()')+btn('Sign out','logout()')+'</div><h3 class="sub">Requests & notifications</h3><div id="inbox">Loading updates…</div>':btn('Sign in or create an account','login()','blue'))}
 async function updates(){let el=document.querySelector('#inbox');if(!el)return;try{let l=await api('tickets?select=id,kind,state,vehicle,slot,stage,quote,reply,updated,Model:info->>Model&owner=eq.'+session.user.id+'&order=updated.desc');el.innerHTML=l.map(r=>'<article>'+ticket({...r,info:{Model:r.Model}})+'</article>').join('')||'No requests yet.'}catch(e){el.textContent=e.message}}
 function render(){
 let [k,q]=location.hash.slice(1).split('?'),c=get(k),pages={stock:()=>stock(new URLSearchParams(q)),account,saved:()=>'<h1>Saved vehicles</h1>'+cards(saved.map(get).filter(Boolean)),compare:comparison,finance:()=>'<h1>Plan your financing</h1><p>Estimate fixed monthly instalments. Open a vehicle to request lender information from the dealership.</p>'+calculator()+link('Browse vehicles','stock'),find:finder,assistant}
@@ -35,4 +35,5 @@ async function sync(){let before=JSON.stringify(cars);await inventory();if(!box.
 authReturn()
 async function start(){try{await inventory();render();window.onhashchange=()=>{box.close();render();window.scrollTo({top:0,behavior:'instant'});sync()};setInterval(()=>{if(!document.hidden&&!box.open)sync()},45000)}catch(e){app.innerHTML='<section>Could not load the showroom. '+E(e.message)+' '+btn('Retry','start()')+'</section>'}}
 start()
+
 

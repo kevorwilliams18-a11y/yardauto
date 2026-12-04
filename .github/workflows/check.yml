@@ -1,0 +1,35 @@
+name: Demo verification
+on:
+  push:
+    paths: ['.github/workflows/check.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - run: pip install playwright
+      - run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          import time
+          with sync_playwright() as p:
+            b=p.chromium.launch(channel='chrome')
+            t=b.new_page(viewport={'width':390,'height':844})
+            for i in range(12):
+              t.goto('https://kevorwilliams18-a11y.github.io/yardauto/?check='+str(time.time()))
+              if t.locator('script[src="pass.js"]').count():break
+              time.sleep(8)
+            t.get_by_text('View vehicle',exact=True).wait_for()
+            assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            print('Mobile homepage passed')
+            t.get_by_text('Book test drive',exact=True).click()
+            with t.expect_response(lambda r: '/demo-pass' in r.url and r.request.method=='POST') as response:
+              t.get_by_text('Create demo pass',exact=True).click()
+            print('Pass status',response.value.status)
+            assert response.value.ok
+            t.get_by_text('Continue',exact=True).click()
+            t.locator('input[name=day]').wait_for()
+            print('Authenticated booking form passed')
+          PY
